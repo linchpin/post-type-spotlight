@@ -5,7 +5,7 @@
  * Plugin URI: https://wordpress.org/plugins/post-type-spotlight/
  * Description: Allows admin chosen post types to have a featured post check box on the edit screen. Also adds appropriate classes to front end post display, and allows featured posts to be queried via a taxonomy query.
  * Requires at least: 6.1
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * x-release-please-start-version
  * Version: 3.2.0
