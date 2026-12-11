@@ -78,7 +78,7 @@
   ],
   "overrides": {
     "serialize-javascript": "^7.1.1",
-    "minimatch": "^10.2.6",
+    "minimatch": "^11.0.0",
     "markdown-it": "^15.0.3",
     "linkify-it": "^6.1.0",
     "extract-zip": "^2.0.1",
