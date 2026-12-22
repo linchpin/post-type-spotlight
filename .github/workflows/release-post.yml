@@ -1,23 +1,19 @@
 name: Release blog post
 
-# Reports a release to builditbelieveit.com, which writes a draft post - an
-# overview plus the changelog - for a human to review and publish. Nothing is
-# generated here; the action rings the bell and reports where the draft landed.
+# Reports a release to builditbelieveit.com, which writes a draft post, an
+# overview plus the changelog, for a person to review and publish.
 #
 # Two ways in:
-#   * automatically, when release-please publishes (or someone edits) a release.
-#     This only fires because release-please runs under GH_BOT_TOKEN; a release
-#     created by GITHUB_TOKEN raises no release event.
-#   * by hand, for a release that never got a post - pick the tag under
-#     "Run workflow". 3.1.0 shipped before this workflow existed, for example.
+#   * automatically, when a release is published or edited. Only a release with
+#     a feature, change or fix; dependency-only releases are skipped.
+#     Needs a release made with GH_BOT_TOKEN: one made with GITHUB_TOKEN raises
+#     no release event.
+#   * by hand, for any earlier release: pick the tag under "Run workflow".
 #
-# The endpoint keys on repository plus tag, so re-running is safe: it updates
-# the draft it wrote earlier and leaves a published or hand-edited post alone
-# unless `force` is set.
+# Safe to re-run. The site keys on repository plus tag, and leaves a published or
+# hand-edited post alone unless `force` is set.
 #
-# Until WP_USER, WP_PASS, CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET exist
-# on this repo (or are shared to it at org level) the action warns, reports
-# skipped / not_configured and exits 0. Adding the secrets is the switch.
+# Warns and skips until the RELEASE_POST_* secrets are shared with this repo.
 
 on:
   release:
@@ -25,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to write the post for, e.g. v3.1.0"
+        description: "Release tag to write the post for, e.g. v3.2.0"
         required: true
         type: string
       force:
@@ -51,13 +47,16 @@ concurrency:
 jobs:
   release-post:
     name: Draft the release post
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.release.body, '### Features') ||
+      contains(github.event.release.body, '### Changes to Existing Features') ||
+      contains(github.event.release.body, '### Bug Fixes')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # One path for both triggers. The release event carries tag, notes and
-      # URL itself, but a manual run only has the tag, so the release is read
-      # back from the API either way and the action is always given explicit
-      # values. The body is multi-line markdown, hence the heredoc output.
+      # A manual run only has the tag, so both triggers read the release back
+      # from the API. The body is multi-line markdown, hence the heredoc output.
       - name: Read the release
         id: release
         env:
@@ -67,12 +66,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          release="$(gh release view "$TAG" --json tagName,body,url,isPrerelease)"
+          release="$(gh release view "$TAG" --json tagName,body,url,isPrerelease,publishedAt)"
 
           {
             echo "tag=$(jq -r '.tagName' <<<"$release")"
             echo "url=$(jq -r '.url' <<<"$release")"
             echo "prerelease=$(jq -r '.isPrerelease' <<<"$release")"
+            echo "published-at=$(jq -r '.publishedAt' <<<"$release")"
             echo "notes<<RELEASE_NOTES_EOF"
             jq -r '.body' <<<"$release"
             echo "RELEASE_NOTES_EOF"
@@ -83,13 +83,15 @@ jobs:
           site-url: https://builditbelieveit.com
           endpoint: /wp-json/linchpin/v1/release-post
           product: Post Type Spotlight
+          product-type: plugin
           tag: ${{ steps.release.outputs.tag }}
           release-notes: ${{ steps.release.outputs.notes }}
           release-url: ${{ steps.release.outputs.url }}
+          published-at: ${{ steps.release.outputs.published-at }}
           prerelease: ${{ steps.release.outputs.prerelease }}
           force: ${{ inputs.force || false }}
           dry-run: ${{ inputs.dry-run || false }}
-          wp-user: ${{ secrets.WP_USER }}
-          wp-app-password: ${{ secrets.WP_PASS }}
-          cf-access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          cf-access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          wp-user: ${{ secrets.RELEASE_POST_WP_USER }}
+          wp-app-password: ${{ secrets.RELEASE_POST_WP_PASS }}
+          cf-access-client-id: ${{ secrets.RELEASE_POST_CF_ACCESS_CLIENT_ID }}
+          cf-access-client-secret: ${{ secrets.RELEASE_POST_CF_ACCESS_CLIENT_SECRET }}
