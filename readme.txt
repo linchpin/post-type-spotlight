@@ -2,7 +2,7 @@
 Contributors: linchpin_agency, desrosj, aware, maxinacube, fischfood
 Tags: featured, post type, sticky, posts, custom post types
 Requires at least: 6.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 x-release-please-start-version
 Stable tag: 3.2.0
